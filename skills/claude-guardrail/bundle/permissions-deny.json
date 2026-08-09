@@ -1,0 +1,14 @@
+[
+  "Read(.env)",
+  "Read(**/.env)",
+  "Read(**/.env.*)",
+  "Read(**/*.pem)",
+  "Read(**/*.key)",
+  "Read(**/*.p12)",
+  "Read(**/*.pfx)",
+  "Read(**/*.jks)",
+  "Read(**/id_rsa*)",
+  "Read(**/*.tfstate*)",
+  "Read(**/*.sqlite*)",
+  "Read(**/*.db)"
+]

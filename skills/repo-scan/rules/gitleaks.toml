@@ -1,0 +1,71 @@
+# Конфигурация Gitleaks для скилла repo-scan.
+# Расширяет дефолтный ruleset (секреты, ключи, токены) и добавляет маски
+# российских документов и внутренних идентификаторов.
+#
+# ВАЖНО: Go/RE2 не поддерживает lookaround и не умеет считать контрольные суммы.
+# Поэтому RU-правила здесь — только форма (shape) с гейтингом по ключевому слову,
+# чтобы снизить шум. Точную валидацию по контрольной сумме делает слой Presidio
+# (presidio_recognizers.py) и встроенный fallback (ru_validators.py).
+# Находки Gitleaks по RU-правилам сканер помечает severity=review и отдаёт
+# LLM-судье на разбор.
+#
+# Запуск истории:    gitleaks git  <repo> --config rules/gitleaks.toml -f sarif -r out.sarif
+# Запуск дерева:     gitleaks dir  <repo> --config rules/gitleaks.toml -f sarif -r out.sarif
+
+title = "repo-scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "ru-inn"
+description = "ИНН (по контексту; контрольная сумма проверяется отдельно)"
+regex = '''(?i)\b(инн|inn)\b['":=\s\-\.]{0,15}(\d{12}|\d{10})\b'''
+keywords = ["инн", "inn"]
+
+[[rules]]
+id = "ru-snils"
+description = "СНИЛС"
+regex = '''\b\d{3}-\d{3}-\d{3}[ -]\d{2}\b'''
+keywords = ["снилс", "snils", "-"]
+
+[[rules]]
+id = "ru-snils-ctx"
+description = "СНИЛС (11 цифр по контексту)"
+regex = '''(?i)\b(снилс|snils)\b['":=\s\-\.]{0,15}\d{11}\b'''
+keywords = ["снилс", "snils"]
+
+[[rules]]
+id = "ru-ogrn"
+description = "ОГРН/ОГРНИП (по контексту)"
+regex = '''(?i)\b(огрнип|огрн|ogrnip|ogrn)\b['":=\s\-\.]{0,15}(\d{15}|\d{13})\b'''
+keywords = ["огрн", "ogrn"]
+
+[[rules]]
+id = "ru-passport"
+description = "Паспорт РФ (серия+номер по контексту)"
+regex = '''(?i)\b(паспорт|серия|passport)\b['":=\s№\-\.]{0,20}\d{2}[ ]?\d{2}[ ]?\d{6}\b'''
+keywords = ["паспорт", "серия", "passport"]
+
+[[rules]]
+id = "ru-bank-account"
+description = "Расчётный/корр. счёт (20 цифр по контексту)"
+regex = '''(?i)\b(счет|счёт|р/с|к/с|account|iban)\b['":=\s№\-\.]{0,15}\d{20}\b'''
+keywords = ["счет", "счёт", "р/с", "к/с", "account", "iban"]
+
+[[rules]]
+id = "internal-hostname"
+description = "ПРИМЕР: внутренний домен организации — заменить на реальные маски"
+regex = '''\b[a-z0-9-]+\.(corp|internal|local|intranet)\b'''
+keywords = ["corp", "internal", "local", "intranet"]
+
+# Глобальный allowlist: не флагаем очевидную синтетику и тестовые данные.
+[[allowlists]]
+description = "Тестовые/синтетические маркеры и примеры"
+regexTarget = "line"
+regexes = [
+  '''(?i)\b(example|dummy|sample|test|fake|faker|placeholder|xxxx+|0000000)\b''',
+]
+paths = [
+  '''(?i)(^|/)(test|tests|fixtures?|mocks?|examples?|__tests__)/''',
+]

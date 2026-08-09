@@ -1,0 +1,218 @@
+{
+  "_comment": "Правила встроенного fallback-слоя (когда в контуре нет gitleaks/presidio). Секреты, файловые паттерны и generic-PII. RU-документы (ИНН/СНИЛС/ОГРН/паспорт/карта) вынесены в scripts/ru_validators.py, т.к. требуют проверки контрольной суммы. Общие, не содержат сведений об организации. severity: block = запрещает передачу наружу; review = требует разбора (LLM-судья / человек).",
+  "version": 2,
+  "patterns": [
+    {
+      "id": "private-key-header",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "-----BEGIN (RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----",
+      "description": "Приватный ключ в открытом виде"
+    },
+    {
+      "id": "aws-access-key",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "\\bAKIA[0-9A-Z]{16}\\b",
+      "description": "AWS access key ID"
+    },
+    {
+      "id": "github-token",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "\\bgh[pousr]_[A-Za-z0-9]{30,}\\b",
+      "description": "GitHub token"
+    },
+    {
+      "id": "gitlab-token",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "\\bglpat-[A-Za-z0-9_\\-]{20,}\\b",
+      "description": "GitLab personal access token"
+    },
+    {
+      "id": "slack-token",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "\\bxox[bpars]-[A-Za-z0-9-]{10,}\\b",
+      "description": "Slack token"
+    },
+    {
+      "id": "jwt",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{5,}\\b",
+      "description": "JWT-токен"
+    },
+    {
+      "id": "url-with-credentials",
+      "category": "secrets",
+      "severity": "block",
+      "regex": "[a-z][a-z0-9+.-]{0,15}://[^/\\s:@'\"]{1,64}:[^/\\s:@'\"]{1,128}@[^\\s'\"]{1,512}",
+      "description": "URL со встроенными логином и паролем"
+    },
+    {
+      "id": "generic-secret-assignment",
+      "category": "secrets",
+      "severity": "review",
+      "regex": "(?i)\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\\b\\s*[=:]\\s*['\\\"][^'\\\"\\s]{8,}['\\\"]",
+      "description": "Присваивание похожего на секрет значения — разобрать (реальный секрет / тестовая заглушка)"
+    },
+    {
+      "id": "private-ip",
+      "category": "network",
+      "severity": "review",
+      "regex": "\\b(10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|192\\.168\\.\\d{1,3}\\.\\d{1,3}|172\\.(1[6-9]|2\\d|3[01])\\.\\d{1,3}\\.\\d{1,3})\\b",
+      "description": "IP из приватных диапазонов — раскрывает топологию внутренней сети"
+    },
+    {
+      "id": "email",
+      "category": "pii",
+      "severity": "review",
+      "regex": "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b",
+      "description": "Email — возможные ПДн сотрудника или клиента"
+    }
+  ],
+  "file_patterns": [
+    {
+      "id": "env-file",
+      "category": "secrets",
+      "severity": "review",
+      "glob": ".env*",
+      "description": "Файл окружения — обычно содержит секреты и внутренние адреса"
+    },
+    {
+      "id": "key-container",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "*.key",
+      "description": "Контейнер приватного ключа"
+    },
+    {
+      "id": "pkcs12-keystore",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "*.p12",
+      "description": "Хранилище ключей PKCS#12"
+    },
+    {
+      "id": "pfx-keystore",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "*.pfx",
+      "description": "Хранилище ключей PFX"
+    },
+    {
+      "id": "java-keystore",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "*.jks",
+      "description": "Java keystore"
+    },
+    {
+      "id": "ssh-private-key",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "id_rsa*",
+      "description": "SSH-ключ"
+    },
+    {
+      "id": "pem-file",
+      "category": "secrets",
+      "severity": "review",
+      "glob": "*.pem",
+      "description": "PEM — может быть и публичным сертификатом, и приватным ключом: разобрать"
+    },
+    {
+      "id": "certificate",
+      "category": "secrets",
+      "severity": "review",
+      "glob": "*.crt",
+      "description": "Сертификат — по регламенту чувствителен"
+    },
+    {
+      "id": "certificate-cer",
+      "category": "secrets",
+      "severity": "review",
+      "glob": "*.cer",
+      "description": "Сертификат — по регламенту чувствителен"
+    },
+    {
+      "id": "terraform-state",
+      "category": "secrets",
+      "severity": "block",
+      "glob": "*.tfstate*",
+      "description": "Terraform state — почти всегда содержит секреты и адреса"
+    },
+    {
+      "id": "kubeconfig",
+      "category": "network",
+      "severity": "review",
+      "glob": "*kubeconfig*",
+      "description": "Kubeconfig — адреса кластеров, возможно токены"
+    },
+    {
+      "id": "netrc",
+      "category": "secrets",
+      "severity": "block",
+      "glob": ".netrc",
+      "description": "Учётные данные в .netrc"
+    },
+    {
+      "id": "npmrc",
+      "category": "secrets",
+      "severity": "review",
+      "glob": ".npmrc",
+      "description": "Возможен токен внутреннего registry"
+    },
+    {
+      "id": "pypirc",
+      "category": "secrets",
+      "severity": "review",
+      "glob": ".pypirc",
+      "description": "Возможен токен внутреннего registry"
+    },
+    {
+      "id": "csv-dataset",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.csv",
+      "description": "Датасет — проверить на клиентские данные (посмотреть шапку и первые строки)"
+    },
+    {
+      "id": "excel-dataset",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.xls*",
+      "description": "Таблица — проверить на клиентские данные / финансовую отчётность"
+    },
+    {
+      "id": "parquet-dataset",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.parquet",
+      "description": "Датасет — проверить происхождение"
+    },
+    {
+      "id": "sqlite-db",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.sqlite*",
+      "description": "База данных в репозитории — проверить содержимое"
+    },
+    {
+      "id": "db-file",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.db",
+      "description": "База данных в репозитории — проверить содержимое"
+    },
+    {
+      "id": "sql-dump",
+      "category": "data",
+      "severity": "review",
+      "glob": "*.sql",
+      "description": "SQL — отличить схему/миграцию от дампа с реальными данными"
+    }
+  ]
+}
